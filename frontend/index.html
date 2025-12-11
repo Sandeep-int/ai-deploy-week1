@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Sentiment Predictor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    /* Modern Reset */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #334155 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    /* Glassmorphism Card */
+    .container {
+      width: 100%;
+      max-width: 500px;
+      background: rgba(30, 41, 59, 0.7);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 2.5rem;
+      border-radius: 1.5rem;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+      animation: fadeIn 0.6s ease-out;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      text-align: center;
+      background: linear-gradient(to right, #60a5fa, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    p.subtitle {
+      text-align: center;
+      color: #94a3b8;
+      margin-bottom: 2rem;
+      font-size: 0.95rem;
+    }
+
+    textarea {
+      width: 100%;
+      height: 120px;
+      padding: 1rem;
+      margin-bottom: 1.5rem;
+      border-radius: 0.75rem;
+      border: 1px solid #475569;
+      background: rgba(15, 23, 42, 0.5);
+      color: #fff;
+      font-family: inherit;
+      font-size: 1rem;
+      resize: vertical;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: #60a5fa;
+      box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
+    }
+
+    button {
+      width: 100%;
+      padding: 0.85rem;
+      border: none;
+      border-radius: 0.75rem;
+      background: linear-gradient(to right, #3b82f6, #8b5cf6);
+      color: white;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .status-box {
+      margin-top: 1rem;
+      padding: 1rem;
+      border-radius: 0.75rem;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .status-box.success {
+      background: rgba(22, 163, 74, 0.2);
+      border: 1px solid rgba(22, 163, 74, 0.4);
+      color: #86efac;
+    }
+
+    .status-box.error {
+      background: rgba(220, 38, 38, 0.2);
+      border: 1px solid rgba(220, 38, 38, 0.4);
+      color: #fca5a5;
+    }
+
+    .status-box.info {
+      background: rgba(59, 130, 246, 0.2);
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      color: #93c5fd;
+    }
+
+    .result-box {
+      margin-top: 2rem;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 0.75rem;
+      padding: 1.5rem;
+      text-align: center;
+      display: none;
+    }
+
+    .result-value {
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .spinner {
+      width: 1.2rem;
+      height: 1.2rem;
+      border: 3px solid rgba(255, 255, 255, 0.3);
+      border-top: 3px solid #fff;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin {
+      0% {
+        transform: rotate(0deg);
+      }
+
+      100% {
+        transform: rotate(360deg);
+      }
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>Sentiment Predictor</h1>
+    <p class="subtitle">Enter text to analyze its sentiment via AI.</p>
+
+    <textarea id="textInput" placeholder="Type something here (e.g., 'I love this product!')..."></textarea>
+
+    <button id="predictBtn">
+      <span class="btn-text">Predict Sentiment</span>
+      <div class="spinner"></div>
+    </button>
+
+    <div id="statusBox" class="status-box"></div>
+
+    <div id="resultBox" class="result-box">
+      <div style="color: #94a3b8; font-size: 0.85rem; margin-bottom: 0.5rem;">PREDICTION</div>
+      <div id="predictionValue" class="result-value">--</div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://ai-deploy-week1.onrender.com/predict";
+
+    const textInput = document.getElementById('textInput');
+    const predictBtn = document.getElementById('predictBtn');
+    const btnText = document.querySelector('.btn-text');
+    const spinner = document.querySelector('.spinner');
+    const statusBox = document.getElementById('statusBox');
+    const resultBox = document.getElementById('resultBox');
+    const predictionValue = document.getElementById('predictionValue');
+
+    function setStatus(text, type = 'info') {
+      statusBox.textContent = text;
+      statusBox.className = `status-box ${type}`; // 'info', 'success' or 'error'
+      statusBox.style.display = 'block';
+      if (type === 'error') {
+        resultBox.style.display = 'none';
+      }
+    }
+
+    function setLoading(isLoading) {
+      predictBtn.disabled = isLoading;
+      btnText.textContent = isLoading ? "Analyzing..." : "Predict Sentiment";
+      spinner.style.display = isLoading ? "block" : "none";
+      if (isLoading) {
+        statusBox.style.display = 'none';
+        resultBox.style.display = 'none';
+      }
+    }
+
+    async function predict() {
+      const text = textInput.value.trim();
+      console.group("🚀 New Prediction Request");
+      console.log("Input:", text);
+
+      if (!text) {
+        setStatus('Error: Please enter some text.', 'error');
+        console.groupEnd();
+        return;
+      }
+
+      setLoading(true);
+
+      try {
+        // Robust fetch with explicit CORS mode
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          mode: 'cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text }),
+        });
+
+        console.log('NETWORK STATUS:', res.status, res.statusText);
+
+        // Try parse JSON
+        let payload;
+        try { payload = await res.json(); } catch (e) { payload = null; }
+
+        if (!res.ok) {
+          console.error('API returned error:', res.status, payload);
+          setStatus(`API Error ${res.status}: ${payload?.detail || payload?.message || res.statusText}`, 'error');
+          return;
+        }
+
+        console.log('API success payload:', payload);
+        setStatus("Success!", "success");
+
+        // Show result
+        predictionValue.textContent = payload.prediction;
+        resultBox.style.display = 'block';
+
+      } catch (err) {
+        console.error('Network/Fetch error:', err);
+        setStatus('Network Error: Could not reach the server. Possible CORS issue or server is down.', 'error');
+      } finally {
+        setLoading(false);
+        console.groupEnd();
+      }
+    }
+
+    predictBtn.addEventListener('click', predict);
+  </script>
+</body>
+
+</html>

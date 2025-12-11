@@ -8,6 +8,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 
 from app.models import TextIn
@@ -45,6 +46,23 @@ if not logger.handlers:
 # ---------- FastAPI app ----------
 app = FastAPI(title=APP_NAME)
 
+# ---------- CORS middleware ----------
+# During development you can set allow_origins=["*"], but it's safer to list origins explicitly.
+origins = [
+    "http://127.0.0.1:5500",               # Live Server local dev
+    "http://localhost:5500",               # alternate local host
+    "http://localhost:8000",               # local backend
+    "http://127.0.0.1:8000",               # local backend IP
+    "https://ai-deploy-week1.onrender.com" # your deployed backend
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 @app.on_event("startup")
 async def startup_event():
