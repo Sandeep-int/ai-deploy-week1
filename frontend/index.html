@@ -49,6 +49,7 @@
       text-align: center;
       background: linear-gradient(to right, #60a5fa, #c084fc);
       -webkit-background-clip: text;
+      background-clip: text;
       -webkit-text-fill-color: transparent;
     }
 
@@ -59,7 +60,8 @@
       font-size: 0.95rem;
     }
 
-    textarea {
+    /* Updated IDs as requested: #text */
+    textarea#text {
       width: 100%;
       height: 120px;
       padding: 1rem;
@@ -73,7 +75,7 @@
       resize: vertical;
     }
 
-    textarea:focus {
+    textarea#text:focus {
       outline: none;
       border-color: #60a5fa;
       box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
@@ -104,45 +106,76 @@
       cursor: not-allowed;
     }
 
-    .status-box {
+    /* Updated IDs as requested: #status */
+    #status {
       margin-top: 1rem;
       padding: 1rem;
       border-radius: 0.75rem;
       font-size: 0.9rem;
       display: none;
+      font-size: 14px;
+      margin-top: 10px;
     }
 
-    .status-box.success {
+    #status.success {
       background: rgba(22, 163, 74, 0.2);
       border: 1px solid rgba(22, 163, 74, 0.4);
       color: #86efac;
     }
 
-    .status-box.error {
+    #status.error {
       background: rgba(220, 38, 38, 0.2);
       border: 1px solid rgba(220, 38, 38, 0.4);
       color: #fca5a5;
     }
 
-    .status-box.info {
+    #status.info {
       background: rgba(59, 130, 246, 0.2);
       border: 1px solid rgba(59, 130, 246, 0.4);
       color: #93c5fd;
     }
 
-    .result-box {
+    /* Updated IDs as requested: #result */
+    #result {
       margin-top: 2rem;
       background: rgba(255, 255, 255, 0.05);
       border-radius: 0.75rem;
       padding: 1.5rem;
-      text-align: center;
-      display: none;
+      font-size: 16px;
     }
 
-    .result-value {
-      font-size: 1.5rem;
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.5rem;
+      font-size: 1rem;
+    }
+
+    .metric-label {
+      color: #94a3b8;
+    }
+
+    .metric-value {
       font-weight: 600;
       color: #fff;
+    }
+
+    .metric-value.POSITIVE {
+      color: #86efac;
+    }
+
+    .metric-value.NEGATIVE {
+      color: #fca5a5;
+    }
+
+    pre {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 0.8rem;
+      border-radius: 0.5rem;
+      font-size: 0.75rem;
+      color: #ccc;
+      overflow-x: auto;
+      margin-top: 1rem;
     }
 
     .spinner {
@@ -184,102 +217,95 @@
     <h1>Sentiment Predictor</h1>
     <p class="subtitle">Enter text to analyze its sentiment via AI.</p>
 
-    <textarea id="textInput" placeholder="Type something here (e.g., 'I love this product!')..."></textarea>
+    <!-- ID: #text -->
+    <textarea id="text" placeholder="Type something here (e.g., 'I love this product!')..."></textarea>
 
-    <button id="predictBtn">
-      <span class="btn-text">Predict Sentiment</span>
+    <!-- ID: #predict-btn -->
+    <button id="predict-btn" onclick="predict()">
+      Predict Sentiment
       <div class="spinner"></div>
     </button>
 
-    <div id="statusBox" class="status-box"></div>
+    <!-- ID: #status -->
+    <div id="status"></div>
 
-    <div id="resultBox" class="result-box">
-      <div style="color: #94a3b8; font-size: 0.85rem; margin-bottom: 0.5rem;">PREDICTION</div>
-      <div id="predictionValue" class="result-value">--</div>
+    <!-- ID: #result -->
+    <div id="result">
+      <!-- Content injected by JS -->
     </div>
   </div>
 
   <script>
     const API_URL = "https://ai-deploy-week1.onrender.com/predict";
 
-    const textInput = document.getElementById('textInput');
-    const predictBtn = document.getElementById('predictBtn');
-    const btnText = document.querySelector('.btn-text');
-    const spinner = document.querySelector('.spinner');
-    const statusBox = document.getElementById('statusBox');
-    const resultBox = document.getElementById('resultBox');
-    const predictionValue = document.getElementById('predictionValue');
+    // Grab elements by user-requested IDs
+    const btn = document.getElementById("predict-btn");
+    const textarea = document.getElementById("text");
+    const statusBox = document.getElementById("status");
+    const resultBox = document.getElementById("result");
 
-    function setStatus(text, type = 'info') {
-      statusBox.textContent = text;
-      statusBox.className = `status-box ${type}`; // 'info', 'success' or 'error'
-      statusBox.style.display = 'block';
-      if (type === 'error') {
-        resultBox.style.display = 'none';
-      }
-    }
-
-    function setLoading(isLoading) {
-      predictBtn.disabled = isLoading;
-      btnText.textContent = isLoading ? "Analyzing..." : "Predict Sentiment";
-      spinner.style.display = isLoading ? "block" : "none";
-      if (isLoading) {
-        statusBox.style.display = 'none';
-        resultBox.style.display = 'none';
-      }
-    }
-
+    // The paste-ready script as requested
     async function predict() {
-      const text = textInput.value.trim();
-      console.group("🚀 New Prediction Request");
-      console.log("Input:", text);
+      const text = textarea.value.trim();
 
+      // Client-side validation
       if (!text) {
-        setStatus('Error: Please enter some text.', 'error');
-        console.groupEnd();
+        statusBox.textContent = "Enter some text first.";
+        statusBox.style.color = "#fca5a5"; // red-ish
+        statusBox.style.display = "block";
         return;
       }
 
-      setLoading(true);
+      // Begin Loading State
+      btn.disabled = true;
+      const originalBtnText = btn.innerText;
+      btn.innerText = "Predicting...";
+      statusBox.textContent = "Sending to API...";
+      statusBox.style.color = "#93c5fd"; // blue-ish
+      statusBox.style.display = "block";
+      resultBox.innerHTML = "";
 
       try {
-        // Robust fetch with explicit CORS mode
-        const res = await fetch(API_URL, {
-          method: 'POST',
-          mode: 'cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text }),
+        const response = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text })
         });
 
-        console.log('NETWORK STATUS:', res.status, res.statusText);
+        const data = await response.json();
 
-        // Try parse JSON
-        let payload;
-        try { payload = await res.json(); } catch (e) { payload = null; }
-
-        if (!res.ok) {
-          console.error('API returned error:', res.status, payload);
-          setStatus(`API Error ${res.status}: ${payload?.detail || payload?.message || res.statusText}`, 'error');
+        if (!response.ok) {
+          statusBox.textContent = `Error: ${data.detail || data.message || "Unknown error"}`;
+          statusBox.style.color = "#fca5a5"; // red
           return;
         }
 
-        console.log('API success payload:', payload);
-        setStatus("Success!", "success");
+        // Success
+        statusBox.textContent = "Prediction received!";
+        statusBox.style.color = "#86efac"; // green
 
-        // Show result
-        predictionValue.textContent = payload.prediction;
-        resultBox.style.display = 'block';
+        // Display formatted JSON
+        resultBox.innerHTML = `
+          <p><strong>Label:</strong> ${data.prediction.label}</p>
+          <p><strong>Score:</strong> ${data.prediction.score}</p>
+          <p><strong>Length:</strong> ${data.prediction.length}</p>
 
-      } catch (err) {
-        console.error('Network/Fetch error:', err);
-        setStatus('Network Error: Could not reach the server. Possible CORS issue or server is down.', 'error');
+          <pre style="background:rgba(0,0,0,0.3);padding:10px;border-radius:6px; margin-top:10px;">
+${JSON.stringify(data, null, 2)}
+          </pre>
+        `;
+
+      } catch (error) {
+        statusBox.textContent = "Network error. Check console.";
+        statusBox.style.color = "#fca5a5"; // red
+        console.error(error);
+
       } finally {
-        setLoading(false);
-        console.groupEnd();
+        // End Loading State
+        btn.disabled = false;
+        btn.innerText = "Predict Sentiment";
       }
     }
-
-    predictBtn.addEventListener('click', predict);
   </script>
 </body>
 

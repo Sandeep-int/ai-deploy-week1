@@ -12,7 +12,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 
 from app.models import TextIn
-from app.utils import dummy_predict
+from app.utils import hf_predict
+
+  
 
 # load .env from project root
 load_dotenv()
@@ -81,7 +83,11 @@ def predict(payload: TextIn) -> Dict[str, Any]:
         # use HTTPException for client errors (4xx)
         raise HTTPException(status_code=400, detail="text is required")
     logger.info("Received text length=%d", len(text))
-    result = dummy_predict(text)
+    try:
+        result = hf_predict(text)
+    except Exception as e:
+        logger.exception("Model error: %s", e)
+        raise HTTPException(status_code=500, detail="Model error")
     return {"input": text, "prediction": result}
 
 
